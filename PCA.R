@@ -60,3 +60,5 @@ ggplot(Trait.PCA2$x, aes(x = PC1, y = PC2)) +
   geom_point(size = 3) +
   theme_minimal() +
   labs(x = "PC1", y = "PC2")
+
+
