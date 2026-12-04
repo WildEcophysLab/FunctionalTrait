@@ -3,11 +3,11 @@ library(here)
 library(igraph)
 library(ggplot2)
 library(dplyr)
-library(tidyr)
+library(tidyr)  
 library(visNetwork)
 
 ##### reading datafiles  #####
-fc<-read.csv(here("..","..","data_files", "flock_composition_data_cleaned.csv"))
+fc<-read.csv(here("..","..","data_files","Extra", "sarthak_2019_20_mf_data_updated.csv"))
 
 # without here function
 fc<- read.csv("C:/Users/sandy/Downloads/flock_composition_data_cleaned.csv")
@@ -63,7 +63,7 @@ sp.rich.800
 
 
 diag(obs.mat.adj.800) <- 0
-obs.net.igraph.800 <- graph.adjacency(obs.mat.adj.800, mode = "undirected", weighted = TRUE)
+obs.net.igraph.800 <- graph_from_adjacency_matrix(obs.mat.adj.800, mode = "undirected", weighted = TRUE)
 
 obs.density.800 <- round(edge_density(obs.net.igraph.800), 2)
 obs.density.800
@@ -121,7 +121,7 @@ hist(obs.degree.800, 10)
   
   
   diag(obs.mat.adj.1200) <- 0
-  obs.net.igraph.1200 <- graph.adjacency(obs.mat.adj.1200, mode = "undirected", weighted = TRUE)
+  obs.net.igraph.1200 <- graph_from_adjacency_matrix(obs.mat.adj.1200, mode = "undirected", weighted = TRUE)
   
   obs.density.1200 <- round(edge_density(obs.net.igraph.1200), 2)
   obs.density.1200
@@ -192,7 +192,7 @@ hist(obs.degree.800, 10)
 
 
 ############ 2000m ############# 
-  data2000m <- splited_fc[["2000"]]  
+  data2000m <- splited_fc[["1500"]]  
   
   #removing flocks with just one species. since they are not mixed!
   Splevel_data.2000 <- data2000m %>%
@@ -482,6 +482,139 @@ write_graph(obs.net.igraph.2800,here::here("..", "..", "data_files", "igraph_obj
 
   
 
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  ######## plot degree distribution
+  library(ggplot2)
+  library(dplyr)
+  
+  # Create a combined data frame
+  # Replace the variable names below with your actual degree objects
+  all_degrees <- bind_rows(
+    data.frame(degree = degree(obs.net.igraph.800),  elevation = "800"),
+    data.frame(degree = degree(obs.net.igraph.1200), elevation = "1200"),
+    data.frame(degree = degree(obs.net.igraph.1600), elevation = "1600"),
+    data.frame(degree = degree(obs.net.igraph.2000), elevation = "2000"),
+    data.frame(degree = degree(obs.net.igraph.2400), elevation = "2400"), # if you have 2400
+    data.frame(degree = degree(obs.net.igraph.2800), elevation = "2800")
+  )
+  
+  # Ensure elevation is a factor so they stay in order
+  all_degrees$elevation <- factor(all_degrees$elevation, 
+                                  levels = c("800", "1200", "1600", "2000", "2400", "2800"))
+  
+  # ggplot
+  ggplot(all_degrees, aes(x = degree)) +
+    geom_histogram(binwidth = 5, fill = "lightblue", color = "black") +
+    facet_wrap(~elevation, ncol = 3) + # 3 columns to match your image
+    theme_light() +
+    labs(
+      x = "Connections (Degree)",
+      y = "Number of Species",
+      title = "Species Degree Distribution by Elevation 2019-2020"
+    ) +
+    theme(
+      strip.background = element_blank(),
+      strip.text = element_text(face = "bold", color = "black")
+    )
+  
+  
+  
+  
+  
+  
+########## density
+  library(ggplot2)
+  library(dplyr)
+  
+  # 1. Fetch all objects starting with "obs.density."
+  density_list <- mget(ls(pattern = "^obs\\.density\\.\\d+"))
+  
+  # 2. Format the data
+  density_data <- data.frame(
+    full_name = names(density_list),
+    density = unlist(density_list, use.names = FALSE)
+  ) %>%
+    mutate(elevation = gsub("obs\\.density\\.", "", full_name)) %>%
+    # Convert to factor and sort numerically
+    mutate(elevation = factor(elevation, levels = sort(as.numeric(unique(elevation)))))
+  
+  # 3. Plot with fixed Y-axis
+  ggplot(density_data, aes(x = elevation, y = density, fill = elevation)) +
+    geom_col(color = "black", show.legend = FALSE) +
+    theme_light() +
+    labs(
+      x = "Elevation (m)",
+      y = "Network Density",
+      title = "Graph Density Across Elevations 2024-2025"
+    ) +
+    geom_text(aes(label = round(density, 2)), vjust = -0.5) +
+    # Set Y-axis strictly from 0 to 1
+    ylim(0, 1)
+  
+  
+  
+  
+######### richness
+  
+  library(ggplot2)
+  library(dplyr)
+  
+  # 1. Fetch all objects in the environment that start with "sp.rich."
+  richness_list <- mget(ls(pattern = "^sp\\.rich\\.\\d+"))
+  
+  # 2. Convert the list into a clean data frame
+  richness_data <- data.frame(
+    full_name = names(richness_list),
+    richness = unlist(richness_list, use.names = FALSE)
+  ) %>%
+    # Extract the elevation numbers (e.g., "2800" from "sp.rich.2800")
+    mutate(elevation = gsub("sp\\.rich\\.", "", full_name)) %>%
+    # Ensure numerical sorting for the x-axis
+    mutate(elevation = factor(elevation, levels = sort(as.numeric(unique(elevation)))))
+  
+  # 3. Plot the Species Richness
+  ggplot(richness_data, aes(x = elevation, y = richness, fill = elevation)) +
+    geom_col(color = "black", show.legend = FALSE) +
+    theme_light() +
+    labs(
+      x = "Elevation (m)",
+      y = "Species Richness",
+      title = "Species Richness Across Elevations 2019-2020"
+    ) +
+    # Add the richness count on top of the bars
+    geom_text(aes(label = richness), vjust = -0.5, fontface = "bold") +
+    # Set Y-axis to start at 0, with a little padding at the top for labels
+  ylim(0,100)
+  
+  
+  
+  
+  
   
   
   

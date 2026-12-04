@@ -6,6 +6,8 @@ library(here)
 library(ggplot2)
 library(tidyr)
 ######### reading files ###############
+
+
 # Field datafiles
 smf<-read.csv(here("..","..","data_files", "sarthak_2019_20_mf_data_updated.csv"))
 fc<-read.csv(here("..","..","data_files", "flock_composition_data_cleaned.csv"))
@@ -32,6 +34,8 @@ avo<- avo %>%
 # this is supplementary from AVOnet using for species which has problems in the main trait files
 avo_supply<-read.csv(here("..","..","field_raw_datasheets", "Supplementary_dataset.Trait_Data.csv"))
 
+#avo net supply for taking mass values from it 
+avo_supply<-read.csv(here("..","..","field_raw_datasheets","Supplementary_dataset.Trait_Data.csv"))
 
 #e-bird file modification 
 # removing Unnecessary coloumn
@@ -609,6 +613,33 @@ avo_clean_fc %>%
   filter(common_name == "WhiteBrowedShrikeBabbler")
 ##### converting avonet trait data in single species by taking mean of samples for a species #############
 
+
+mean_com.resolved<-read.csv(here("..","..","data_files","ready_data", "avonet_combined.csv"))
+
+mean_com.mass <- merge(
+  mean_com.resolved,
+  avo_supply[, c("Species3", "Mass")],
+  by.x = "Species2_eBird","ebird_sci_resolved","Species1_BirdLife","Species2_eBird","eBird.species.group", 
+  "Species3_BirdTree",
+  by.y = "Species3",
+  all.x = TRUE
+)
+
+
+mass1 <- avo_supply$Mass[match(mean_com.resolved$ebird_sci_resolved, avo_supply$Species3)]
+mass2 <- avo_supply$Mass[match(mean_com.resolved$Species1_BirdLife, avo_supply$Species3)]
+mass3 <- avo_supply$Mass[match(mean_com.resolved$Species2_eBird, avo_supply$Species3)]
+mass4 <- avo_supply$Mass[match(mean_com.resolved$Species3_BirdTree, avo_supply$Species3)]
+
+# combine (take first non-NA)
+mean_com.resolved$Mass <- ifelse(!is.na(mass1), mass1,
+                                 ifelse(!is.na(mass2), mass2,
+                                        ifelse(!is.na(mass3), mass3,
+                                               mass4)))
+
+
+
+
 trait_cols <- c("Beak.Length_Culmen", "Beak.Length_Nares", "Beak.Width", 
                 "Beak.Depth", "Tarsus.Length", "Wing.Length", 
                 "Kipps.Distance", "Secondary1", "Hand.wing.Index", 
@@ -616,6 +647,22 @@ trait_cols <- c("Beak.Length_Culmen", "Beak.Length_Nares", "Beak.Width",
 
 # Create aggregated dataframe with means and SDs
 mean_com <- avonet_com %>%
+  group_by(common_name, ebird_sci_resolved) %>%
+  summarise(
+    # Calculate means for each trait
+    across(all_of(trait_cols), 
+           list(mean = ~mean(., na.rm = TRUE),
+                sd = ~sd(., na.rm = TRUE)),
+           .names = "{.col}_{.fn}"),
+    # Count samples per species
+    n_samples = n(),
+    .groups = "drop"
+  )
+
+
+
+# Create aggregated dataframe with means and SDs with mass
+mean_mass <- mean_com.resolved %>%
   group_by(common_name, ebird_sci_resolved) %>%
   summarise(
     # Calculate means for each trait

@@ -8,7 +8,7 @@ library(here)
            PRIMARY_COM_NAME = str_to_title(PRIMARY_COM_NAME),                 # title case
            PRIMARY_COM_NAME = str_replace_all(PRIMARY_COM_NAME, " ", ""))     # remove all spaces (PascalCase)
   
-  #<reading the flock composition file
+  #reading the flock composition file
   fc<-read.csv(here("..","..","data_files", "flock_composition_data_cleaned.csv"))
   #reading the BirdNET analyzer data
   species_df<-read.csv(here("..","..","data_files", "species_list_cleaned.csv"))
@@ -41,7 +41,8 @@ library(here)
       common_name %in% target_species
     )
 #Step-3:comparing species_df and fc species name to filter out extra rows of species names
-
+ 
+#Function of left_join
  #dataframe join/relation join
   # Left Join (or Left Merge), A left join combines two datasets based on a common key , and adds matching columns from the second dataset
   # to the first. If no match is found, the original data is kept, and the new columns will be NA
@@ -63,7 +64,7 @@ library(here)
 }#Step-5:Checking which species does not have scientific name in flock composition
 
 {
-  # Step 1: Define your manual fix mapping — use corrected common names
+  # Step 1:  manually fixing mapping — use corrected common names
   manual_fixes <- data.frame(
     common_name = c(
       "GreyHeadedParrotbill", "GreyHeadedCanaryFlycatcher", "GreyHeadedWoodpecker", 
@@ -100,7 +101,7 @@ library(here)
     select(-scientific_name)
   
   
-  # > fc$species[fc$species %in% manual_fixes$common_name] %>% unique() [ find species in your dataset that are present in manual_fixes]
+  # fc$species[fc$species %in% manual_fixes$common_name] %>% unique() [ find species in your dataset that are present in manual_fixes]
   
 }#Step-6:manually adding scientific names to common names in FC 
 
